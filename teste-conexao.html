@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gastro Radar AI - Conexão</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{
+background:#0b1511;
+color:#fff;
+font-family:Arial,sans-serif;
+padding:25px;
+}
+main{
+max-width:480px;
+margin:40px auto;
+background:#17291f;
+padding:25px;
+border-radius:18px;
+}
+h1{color:#c0f477}
+input,button{
+width:100%;
+padding:15px;
+margin:8px 0;
+border-radius:8px;
+font-size:16px;
+}
+button{
+background:#c0f477;
+color:#10241e;
+border:0;
+font-weight:bold;
+cursor:pointer;
+}
+#status{
+padding:15px;
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>GASTRO RADAR AI</h1>
+<p>Berlin 3.0 | Conexão Cloud</p>
+
+<form id="login">
+<input id="email" type="email"
+placeholder="Seu e-mail" required>
+
+<input id="senha" type="password"
+placeholder="Sua senha" required>
+
+<button type="submit">Entrar</button>
+</form>
+
+<button id="testar">Testar banco de dados</button>
+<button id="sair">Sair</button>
+
+<div id="status">Aguardando login...</div>
+</main>
+
+<script>
+const statusBox = document.getElementById('status');
+
+try {
+const db = window.supabase.createClient(
+'https://wdkkdnlescpzpqhufjpi.supabase.co',
+'sb_publishable_TyLV57H3unAY9gIj_ddHPw_CywSzFQE'
+);
+
+document.getElementById('login').onsubmit =
+async function(e){
+e.preventDefault();
+statusBox.textContent = 'Conectando...';
+
+try {
+const {error} = await db.auth.signInWithPassword({
+email: document.getElementById('email').value,
+password: document.getElementById('senha').value
+});
+
+document.getElementById('senha').value = '';
+
+statusBox.textContent = error
+? 'Erro: ' + error.message
+: 'Login realizado com sucesso!';
+} catch(err){
+statusBox.textContent = err.message;
+}
+};
+
+document.getElementById('testar').onclick =
+async function(){
+try {
+const {data, error} = await db.auth.getUser();
+
+if(error || !data.user){
+statusBox.textContent = 'Faça login primeiro.';
+return;
+}
+
+let resultado = 'Usuário autenticado.\n\n';
+
+for(const tabela of [
+'restaurants','prices','reviews','finance','actions'
+]){
+const {count,error} = await db
+.from(tabela)
+.select('id',{count:'exact',head:true});
+
+resultado += tabela + ': ' +
+(error ? error.message : count + ' registros') +
+'\n';
+}
+
+statusBox.textContent = resultado;
+} catch(err){
+statusBox.textContent = err.message;
+}
+};
+
+document.getElementById('sair').onclick =
+async function(){
+const {error} = await db.auth.signOut();
+statusBox.textContent = error
+? error.message
+: 'Sessão encerrada.';
+};
+
+} catch(err){
+statusBox.textContent = 'Erro de conexão: ' + err.message;
+}
+</script>
+</body>
+</html>
